@@ -20,19 +20,32 @@
 
   function pad(n) { return n < 10 ? "0" + n : String(n); }
 
+  var title = document.getElementById("cd-title");
+  var note = root.parentNode ? root.parentNode.querySelector(".countdown-note") : null;
+
+  // After the target, switch from "T-minus" to an elapsed "T-plus" counter
+  // instead of freezing at zeros.
+  function markArrived() {
+    if (root.getAttribute("data-state") === "arrived") return;
+    root.setAttribute("data-state", "arrived");
+    if (title) title.textContent = "T-plus · Asia/Kolkata";
+    if (note) {
+      for (var i = 0; i < note.childNodes.length; i++) {
+        var n = note.childNodes[i];
+        if (n.nodeType === 3 && /\bto\s*$/.test(n.nodeValue)) {
+          n.nodeValue = n.nodeValue.replace(/\bto(\s*)$/, "since$1");
+          break;
+        }
+      }
+    }
+  }
+
   function render() {
     var diff = TARGET - Date.now();
+    var arrived = diff <= 0;
+    if (arrived) markArrived();
 
-    if (diff <= 0) {
-      el.d.textContent = "00"; el.h.textContent = "00";
-      el.m.textContent = "00"; el.s.textContent = "00";
-      root.setAttribute("data-state", "arrived");
-      if (summary) summary.textContent = "The countdown has reached 1 January 2027, 00:00 IST.";
-      if (timer) clearInterval(timer);
-      return;
-    }
-
-    var total = Math.floor(diff / 1000);
+    var total = Math.floor(Math.abs(diff) / 1000);
     var d = Math.floor(total / 86400);
     var h = Math.floor((total % 86400) / 3600);
     var m = Math.floor((total % 3600) / 60);
@@ -47,8 +60,8 @@
     var minuteKey = Math.floor(total / 60);
     if (summary && minuteKey !== lastSummaryMinute) {
       lastSummaryMinute = minuteKey;
-      summary.textContent = d + " days, " + h + " hours and " + m +
-        " minutes remaining until 1 January 2027, 00:00 IST.";
+      summary.textContent = d + " days, " + h + " hours and " + m + " minutes " +
+        (arrived ? "since" : "remaining until") + " 1 January 2027, 00:00 IST.";
     }
   }
 
